@@ -42,3 +42,8 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
 .err{color:var(--danger)}
 .login{max-width:360px;margin:12vh auto;padding:0 16px}
 .empty{padding:24px;text-align:center;color:var(--mute)}
+textarea{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;font:inherit;resize:vertical}
+.radios{display:flex;gap:20px}
+.radios label{display:flex;align-items:center;gap:6px;font-weight:500;margin:0}
+.radios input{width:auto}
+.modal{max-height:92vh;overflow-y:auto}

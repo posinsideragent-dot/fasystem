@@ -8,10 +8,10 @@
 </div>
 <h1 style="margin-top:28px">Active asset list</h1>
 <div class="tools"><input id="q" placeholder="Search model, brand, serial, person, location"></div>
-<div class="card scroll"><table><thead><tr><th>Model</th><th>Brand</th><th>Serial</th><th>Location</th><th>Person in charge</th><th>Date</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="card scroll"><table><thead><tr><th>Model</th><th>Brand</th><th>Serial</th><th>Label</th><th>Location</th><th>Person in charge</th><th>Date</th></tr></thead><tbody id="rows"></tbody></table></div>
 </main>
 <script type="module">
-import { api, esc, shell, matches, countBy } from '/app.js';
+import { api, esc, shell, matches, countBy, locCell } from '/app.js';
 shell('/');
 let assets = [];
 const bars = (el, data) => {
@@ -23,8 +23,8 @@ function draw() {
   bars(document.getElementById('loc'), countBy(assets, 'location'));
   bars(document.getElementById('brand'), countBy(assets, 'brand', v => v.replace(/\b\w/g, c => c.toUpperCase())));
   const list = assets.filter(a => matches(a, document.getElementById('q').value));
-  document.getElementById('rows').innerHTML = list.length ? list.map(a => `<tr><td><b>${esc(a.model)}</b></td><td>${esc(a.brand)}</td><td>${esc(a.serial)}</td><td><span class="pill">${esc(a.location || '–')}</span></td><td>${esc(a.person)}</td><td>${esc(a.date)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No active assets found</td></tr>';
+  document.getElementById('rows').innerHTML = list.length ? list.map(a => `<tr><td><b>${esc(a.model)}</b></td><td>${esc(a.brand)}</td><td>${esc(a.serial)}</td><td>${esc(a.label)}</td><td>${locCell(a)}</td><td>${esc(a.person)}</td><td>${esc(a.date)}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No active assets found</td></tr>';
 }
 document.getElementById('q').oninput = draw;
-api('/api/assets').then(d => { assets = d.assets; draw(); }).catch(e => document.getElementById('rows').innerHTML = `<tr><td colspan="6" class="err">${esc(e.message)}</td></tr>`);
+api('/api/assets').then(d => { assets = d.assets; draw(); }).catch(e => document.getElementById('rows').innerHTML = `<tr><td colspan="7" class="err">${esc(e.message)}</td></tr>`);
 </script></body></html>
