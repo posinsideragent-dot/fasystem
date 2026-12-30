@@ -10,22 +10,21 @@ const mk = (id, model, brand, loc, person, status) => ({ id, properties: {
 const pages = [mk('1','X1','Lenovo','Office','Ann','Active'), mk('2','T14','lenovo','Store','Bob',null),
   mk('3','MBP','Apple','Warehouse','Cy','Inactive'), mk('4','','','',' ',null)];
 const calls = [];
+const conv = (v) => v && v.rich_text ? { rich_text: v.rich_text.map(t => ({ plain_text: t.text.content })) } : v && v.title ? { title: v.title.map(t => ({ plain_text: t.text.content })) } : v;
 globalThis.fetch = async (url, opt = {}) => {
   calls.push([opt.method, url]);
   const j = (o) => ({ ok: true, json: async () => o });
   if (url.endsWith('/databases/db1/query')) return j({ results: pages, has_more: false });
   if (url.endsWith('/databases/db1')) return j({ properties: { Location: { select: { options: [{ name: 'Office' }, { name: 'Store' }] } } } });
   if (url.endsWith('/pages') && opt.method === 'POST') {
-    const pr = JSON.parse(opt.body).properties; const id = String(pages.length + 1);
-    const p = { id, properties: { Model: { title: pr.Model.title.map(t => ({ plain_text: t.text.content })) },
-      Brand: { rich_text: pr.Brand.rich_text.map(t => ({ plain_text: t.text.content })) }, 'Serial Number': { rich_text: pr['Serial Number'].rich_text.map(t => ({ plain_text: t.text.content })) },
-      'Person in Charge': { rich_text: [] }, Location: pr.Location || { select: null }, Date: pr.Date || { date: null }, Status: pr.Status } };
+    const pr = JSON.parse(opt.body).properties; const p = { id: String(pages.length + 1), properties: {} };
+    for (const [k, v] of Object.entries(pr)) p.properties[k] = conv(v);
     pages.push(p); return j(p);
   }
   if (url.includes('/pages/')) {
     const id = url.split('/').pop(); const p = pages.find(x => x.id === id); const b = JSON.parse(opt.body).properties;
-    if (b.Location) p.properties.Location = b.Location; if (b['Person in Charge']) p.properties['Person in Charge'] = { rich_text: b['Person in Charge'].rich_text.map(t => ({ plain_text: t.text.content })) };
-    if (b.Status) p.properties.Status = b.Status; return j(p);
+    for (const [k, v] of Object.entries(b)) p.properties[k] = conv(v);
+    return j(p);
   }
   throw new Error('unexpected ' + url);
 };
@@ -53,4 +52,17 @@ r = await run('./api/create.js', { method: 'POST', cookie, body: { model: 'Dell 
 assert.equal(r.code, 201); assert.equal(r.body.asset.status, 'Active'); assert.equal(r.body.asset.location, 'Office');
 r = await run('./api/create.js', { method: 'POST', cookie, body: { model: 'Dup', serial: 'sn-9' } }); assert.equal(r.code, 409);
 r = await run('./api/assets.js', { cookie }); assert.ok(r.body.assets.some(a => a.model === 'Dell 5420'));
+// --- label (Tag), damage details, IT check ---
+r = await run('./api/update.js', { method: 'POST', cookie, body: { id: '1', label: 'LAP-027', location: 'Damage', damage: 'Cracked screen', itCheck: 'Yes', itRemark: 'Replace panel' } });
+assert.equal(r.code, 200); const a = r.body.asset;
+assert.deepEqual([a.label, a.location, a.damage, a.itCheck, a.itRemark], ['LAP-027', 'Damage', 'Cracked screen', 'Yes', 'Replace panel']);
+r = await run('./api/update.js', { method: 'POST', cookie, body: { id: '1', itCheck: 'No', itRemark: 'ignored' } });
+assert.equal(r.body.asset.itCheck, 'No'); assert.equal(r.body.asset.itRemark, ''); // remark cleared when not Yes
+r = await run('./api/update.js', { method: 'POST', cookie, body: { id: '1', itCheck: 'Maybe' } }); assert.equal(r.code, 400);
+r = await run('./api/update.js', { method: 'POST', cookie, body: { id: '1', location: 'HQ' } });
+assert.equal(r.body.asset.damage, 'Cracked screen'); // moving out of Damage keeps the history
+r = await run('./api/create.js', { method: 'POST', cookie, body: { model: 'Ok', label: 'L1', location: 'HQ', damage: 'x', itCheck: 'Yes' } });
+assert.equal(r.body.asset.label, 'L1'); assert.equal(r.body.asset.damage, ''); assert.equal(r.body.asset.itCheck, ''); // damage fields ignored outside Damage
+r = await run('./api/create.js', { method: 'POST', cookie, body: { model: 'Broken', location: 'Damage', damage: 'Water', itCheck: 'Yes', itRemark: 'Dead board' } });
+assert.equal(r.body.asset.damage, 'Water'); assert.equal(r.body.asset.itRemark, 'Dead board');
 console.log('all tests passed');

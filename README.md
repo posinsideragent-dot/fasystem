@@ -26,7 +26,9 @@ Web app on top of a Notion database. Pages: Dashboard, Update assets, Deactivate
 ## Using it
 - **Dashboard**: total, by location, by brand, and the list. Active assets only.
 - **Add asset**: create a new asset (Model required). It starts as Active. A duplicate serial number is rejected.
-- **Update assets**: Edit an asset to change Location or Person in charge.
+- **Update assets**: Edit an asset to change Location, Person in charge or Label.
+- **Damage assets**: when Location is "Damage", the form shows Damage details, an IT Check radio (Yes/No) and, when Yes, an IT Check remark. These show on the dashboard too.
+- **Label**: shown beside Serial. It is stored in the Notion "Tag" column.
 - **Deactivate assets**: sets Status to Inactive. Inactive assets vanish from every page. To bring one back, set Status to Active in Notion.
 
 ## Notes
